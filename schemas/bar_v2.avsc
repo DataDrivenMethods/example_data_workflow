@@ -1,0 +1,52 @@
+{
+  "type": "record",
+  "name": "Bar",
+  "namespace": "md",
+  "doc": "One-minute bar of eligible trades (printable, not crosses), regular hours.",
+  "fields": [
+    {
+      "name": "symbol",
+      "type": "string"
+    },
+    {
+      "name": "start_ns",
+      "type": "long",
+      "doc": "minute start, nanoseconds since midnight ET"
+    },
+    {
+      "name": "minute",
+      "type": "string",
+      "doc": "HH:MM"
+    },
+    {
+      "name": "open",
+      "type": "double"
+    },
+    {
+      "name": "high",
+      "type": "double"
+    },
+    {
+      "name": "low",
+      "type": "double"
+    },
+    {
+      "name": "close",
+      "type": "double"
+    },
+    {
+      "name": "volume",
+      "type": "long"
+    },
+    {
+      "name": "vwap",
+      "type": "double"
+    },
+    {
+      "name": "n_trades",
+      "type": "long",
+      "default": 0,
+      "doc": "number of trades (added in v2)"
+    }
+  ]
+}

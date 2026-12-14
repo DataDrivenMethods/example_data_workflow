@@ -1,0 +1,23 @@
+{
+  "type": "record",
+  "name": "MarketEvent",
+  "namespace": "md",
+  "doc": "One normalized market event, derived from Nasdaq TotalView-ITCH 5.0.",
+  "fields": [
+    {"name": "seq",        "type": "long",   "doc": "replay sequence number, unique and increasing"},
+    {"name": "ts_ns",      "type": "long",   "doc": "exchange timestamp, nanoseconds since midnight ET"},
+    {"name": "symbol",     "type": "string", "doc": "ticker; '_SYSTEM' for market-wide events"},
+    {"name": "type",       "type": {"type": "enum", "name": "EventType",
+                                    "symbols": ["ADD", "REDUCE", "DELETE", "TRADE", "STATUS"]}},
+    {"name": "order_id",   "type": ["null", "long"],    "default": null},
+    {"name": "side",       "type": ["null", {"type": "enum", "name": "Side", "symbols": ["BUY", "SELL"]}],
+                           "default": null, "doc": "ADD: order side; TRADE: side of the resting order"},
+    {"name": "price",      "type": ["null", "long"],    "default": null, "doc": "price x 10,000 (ITCH units)"},
+    {"name": "shares",     "type": ["null", "long"],    "default": null},
+    {"name": "trade_kind", "type": ["null", "string"],  "default": null,
+                           "doc": "ITCH source of a trade: E, C (executions), P (hidden), Q (cross)"},
+    {"name": "printable",  "type": ["null", "boolean"], "default": null},
+    {"name": "status",     "type": ["null", "string"],  "default": null},
+    {"name": "src",        "type": "string",            "doc": "ITCH message type it came from"}
+  ]
+}

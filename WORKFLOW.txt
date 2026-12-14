@@ -1,0 +1,96 @@
+REAL-TIME MARKET DATA WORKFLOW: SUMMARY
+=======================================
+
+One trading day of Nasdaq ITCH data (30 Oct 2019, six stocks) is replayed
+as if it were live. Kafka sits in the middle. Each service reads from Kafka
+on its own and does one job.
+
+
+DATA FLOW
+---------
+
+  ITCH files
+      |
+      v
+  itch_replayer.py   reads ITCH, converts each message to a simple event,
+      |              publishes it at market speed (or faster)
+      v
+  [ md.events ]      Kafka topic: the log of every event, keyed by symbol
+      |
+      +--> book_builder.py  --> [ md.tob ]      best bid/ask per symbol
+      |
+      +--> bar_engine.py    --> [ md.bars.1m ]  1-minute bars and VWAP
+      |
+      +--> parquet_sink.py  --> Parquet files   the archive, written every 5 s
+                                    |
+                                    +--> query.py    SQL queries during the day
+                                    +--> compact.py  clean files at end of day
+
+  dashboard.py reads md.tob and md.bars.1m and shows them live.
+
+
+THE PIECES
+----------
+
+Infrastructure (Docker):
+  Kafka            stores the topics; producers and consumers never talk
+                   to each other directly
+  Schema Registry  stores the Avro schemas and rejects incompatible changes
+  Redpanda Console web viewer for topics, messages and consumers
+                   (http://localhost:8080)
+
+Topics:
+  md.events    every normalized event: ADD, REDUCE, DELETE, TRADE, STATUS
+  md.tob       top of book; compacted, so Kafka keeps the latest per symbol
+  md.bars.1m   one-minute bars: open, high, low, close, volume, VWAP
+
+Services (Python):
+  itch_replayer   the "exchange feed"
+  book_builder    keeps every order book in memory; on start it rebuilds
+                  them by reading md.events from the beginning
+  bar_engine      computes minute bars; safe to restart (no duplicate bars)
+  parquet_sink    writes the archive; publishes a watermark that says up to
+                  which time the archive is complete
+  query.py        DuckDB over the Parquet files while they are still being
+                  written; compares its VWAP with the streaming bars
+  compact.py      end of day: one sorted file per symbol, no duplicates
+  dashboard       live view; each run starts from the beginning
+
+
+KEY IDEAS SHOWN
+---------------
+
+1. The log is the system of record. Services keep state in memory and rebuild
+   it from the log after a restart.
+2. Producers and consumers are independent. Each consumer group has its own
+   position (offset) in the log; adding a consumer changes nothing upstream.
+3. Partitioning by symbol keeps each symbol's events in order and lets
+   several copies of a service share the work.
+4. A slow consumer only falls behind; it does not slow anyone else down.
+5. The archive can be queried intraday: files appear atomically, and the
+   watermark tells you whether a time window is complete.
+6. Streaming and batch give the same answer: VWAP from the bars equals VWAP
+   from the Parquet files.
+7. Schemas evolve safely: adding a field with a default is accepted, adding
+   one without a default is rejected.
+8. The archive can be rebuilt from the log by replaying from offset 0.
+
+
+RUNNING IT
+----------
+
+  sudo docker compose up -d          start Kafka, Schema Registry, Console
+  source .venv/bin/activate
+  python setup_topics.py --reset     clean start
+
+  python book_builder.py             (one terminal each)
+  python bar_engine.py
+  python parquet_sink.py
+  python dashboard.py
+  python itch_replayer.py --speed 1
+
+  python query.py vwap --start 09:30 --end 10:00
+
+  sudo docker compose down           shut down
+
+See README.md for the full step-by-step demo script.

@@ -1,0 +1,32 @@
+I've tried to give a broad introduction to some some common modern
+modeling approaches used in finance. All models are data-driven, so I
+tried to give more focus to the data preparation, assumptions, and
+pitfalls that are common. 
+
+All modeling work involves data. Most modeling tasks can be set up as
+a pipeline. A real-time pipeline is a set of concurrent processes that
+have temporal dependence but fit into a parallel or distributed
+approach. A batch pipeline is a directed path through a set of nodes.
+The first node is almost always data ingestion. Whether it is from an
+mcp, raw sftp, binary data over a socket, etc. it is your
+responsibility to ensure the integrity of the data. That is a very
+important task - one bug or unintentional bias in the data invalidates
+all nodes downstream. 
+
+Golden Rules
+============
+
+1. Ensure data is PIT or bitemporal
+2. If historical, know the knowledge date and mark accordingly
+3. Understand what the Nans mean - 
+    ex:
+    - Fundamentals - R&D expenses ("only report if significant"),
+operating cash flow, etc. - mainly reported for large caps (affects
+our ocf_to_Assets, fcf_to_assets)
+    - implied volatility data - large-cap biased
+4. Try very hard not to let forward bias creep in
+    - survivorship bias
+    - price adjustments
+    - normalizing
+    - signals involving n-day forward momentum (holdout periods)
+5. Feature engineering is important, as much as model choice

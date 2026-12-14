@@ -1,0 +1,15 @@
+{
+  "type": "record",
+  "name": "TopOfBook",
+  "namespace": "md",
+  "doc": "Best bid and offer of one symbol after an event changed it.",
+  "fields": [
+    {"name": "symbol", "type": "string"},
+    {"name": "ts_ns",  "type": "long", "doc": "nanoseconds since midnight ET"},
+    {"name": "seq",    "type": "long", "doc": "seq of the event that produced this quote"},
+    {"name": "bid_px", "type": ["null", "double"], "default": null},
+    {"name": "bid_sz", "type": "long", "default": 0},
+    {"name": "ask_px", "type": ["null", "double"], "default": null},
+    {"name": "ask_sz", "type": "long", "default": 0}
+  ]
+}
